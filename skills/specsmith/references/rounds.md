@@ -31,6 +31,11 @@ Then wait for the user's answers.
 
 A question whose answer depends on another question still open in this round belongs to a later round.
 
+The round is the last text you write in the turn, every question in full in the format above.
+When your environment requires an end-of-turn call (a recap, a next-step box), make it first and write the round after it.
+Never summarize the round, describe it, or call it sent, and never let a question in a host widget (a next-step box, a question dialog) stand in for it: the user answers only what they can read in your message.
+Before ending the turn, check that every ID you are asking appears in this message with its `❓` question and `➡️` recommendation.
+
 ## After each round
 
 1. Write every answer to the ledger as its own entry, in the format of `formats/decisions.md`, before anything else. "Recommended" or "yes" means the recommendation you stated becomes the decision.
