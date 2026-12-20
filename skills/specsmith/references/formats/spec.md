@@ -27,7 +27,9 @@ As <actor>, I want <capability>, so that <outcome>.
 
 **Scenarios**
 1. Given <state>, when <action>, then <observable result>. → FR-001 [auto]
-2. Given ..., when ..., then .... → FR-001, FR-002
+   a. <inputs> → <expected result>
+   b. <inputs at a boundary> → <expected result>
+2. Given ..., when ..., then .... → FR-001, FR-002 [manual: <reason>]
 
 ## Functional requirements
 - **FR-001**: <The system must ...> ← US-1/1, US-1/2 (D-03)
@@ -58,7 +60,8 @@ As <actor>, I want <capability>, so that <outcome>.
 ## Rules
 
 - User stories are ordered by priority (P1 first); each one is independently testable.
-- `US-1/2` means scenario 2 of user story 1.
+- `US-1/2` means scenario 2 of user story 1; `US-1/2a` means example a of that scenario.
 - Every scenario has an observable result; every requirement has a covering scenario and a source entry.
-- `[auto]` marks scenarios that become automated tests: API behaviour, business rules, calculations, validations, permissions.
+- Every scenario carries one of two tags. `[auto]` marks a scenario that becomes an automated test. `[manual: <reason>]` marks one that does not, and its reason says why: no test can observe the result, or a person must judge it.
+- An **example** is a lettered concrete case under an `[auto]` scenario: inputs and the expected result. Tests take their expected values from the examples. A scenario with one obvious case needs none; a rule with a boundary (a limit, a threshold, a date) has an example on each side of it.
 - Sections that `rules.md` declares mandatory are always present.

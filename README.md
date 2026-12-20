@@ -20,13 +20,13 @@ grill → prototype (optional) → spec → plan → tasks → implement → doc
 
 | Command | What it does |
 |---------|--------------|
-| `/specsmith setup` | Interviews you about the project and writes `docs/specsmith/rules.md`: artifact language, environments and irreplaceable data, spec layout, artifact locations, check-only commands, conventions, constraints, doc targets. |
+| `/specsmith setup` | Interviews you about the project and writes `docs/specsmith/rules.md`: artifact language, environments and irreplaceable data, spec layout, artifact locations, check-only commands with their test levels and speed, conventions, constraints, doc targets. |
 | `/specsmith grill <idea>` | Interviews you until every decision is made, writing the ledger, `GLOSSARY.md`, and ADRs as you go. |
 | `/specsmith prototype` | Builds a clickable HTML prototype from the ledger and iterates with you. |
-| `/specsmith spec` | Synthesizes the ledger into `spec.md`, with user stories, scenarios, and requirements that trace to decisions. |
-| `/specsmith plan` | Designs the build inside the existing architecture, following analogue code. |
+| `/specsmith spec` | Synthesizes the ledger into `spec.md`, with user stories, scenarios with concrete examples, and requirements that trace to decisions. |
+| `/specsmith plan` | Designs the build inside the existing architecture, following analogue code, and names the existing tests the change must re-run or will change. |
 | `/specsmith tasks` | Writes `tasks.md` story by story, test-first, then checks spec, plan, and tasks for consistency. |
-| `/specsmith implement` | Executes the tasks red → green, story by story, and records the coverage matrix. |
+| `/specsmith implement` | Executes the tasks red → green, story by story, never changes what a test expects without asking you, and records the coverage matrix. |
 | `/specsmith doc` | Reconciles the docs with the built code and closes the change. |
 | `/specsmith assess [point]` | At any time, gives an honest assessment of one point (a decision, a recommendation, your own argument, or a new idea): facts checked, pros and cons, and a verdict that may agree or disagree. |
 

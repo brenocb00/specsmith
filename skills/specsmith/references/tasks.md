@@ -23,9 +23,18 @@ Add none where nothing requires a separate commit.
 
 **Order inside a story phase**
 
-1. One test task per `[auto]` scenario of the story, written first: the test is expected to go red.
-2. Implementation tasks, one per architecture layer the plan names, in the layer order of `rules.md` or the plan.
-3. One verification task for the story's scenarios without `[auto]`, saying how to check them (E2E run, manual walkthrough).
+1. Test tasks, written first: each test is expected to go red. One task per test file, covering every `[auto]` scenario of the story that lands in that file and naming each scenario and its examples.
+2. One task per existing test the plan lists as invalidated by a requirement of this story: the test is changed to its new expectation, and is expected to go red.
+3. Implementation tasks, one per architecture layer the plan names, in the layer order of `rules.md` or the plan.
+4. Verification of the story's `[manual]` scenarios:
+   - one verification task for the scenarios whose result the agent can check itself (a bar shows, a count appears), saying how to check them;
+   - one `[user]` task for the scenarios that ask for a judgment or a perception (fair, visible, audible, feels right), saying what to try and what to answer. `implement` ends the turn at it.
+5. A `Regression:` line naming the slow tests of the plan's regression scope for the files this story modifies. Add none when the story modifies no file in that scope.
+
+**Test level**
+
+Give each test task the lowest **test level** of `rules.md` that can observe the "then" of its scenarios, and name the level in the task line.
+A lower level is cheaper to run on every story, so a test placed above the lowest level says why in the task line (for example "because only the real database enforces the constraint").
 
 **Every task**
 
@@ -44,7 +53,8 @@ Cap the findings at 50 and summarize any overflow.
 
 | Pass | Finds |
 |------|-------|
-| Coverage | an `FR` with no task; an `[auto]` scenario with no test task; a task with no `FR`; a ledger entry reflected nowhere in spec or plan |
+| Coverage | an `FR` with no task; an `[auto]` scenario or an example with no test task; a `[manual]` scenario with no verification or `[user]` task; a test the plan lists as invalidated with no task; a task with no `FR`; a ledger entry reflected nowhere in spec or plan |
+| Tags | a scenario with neither `[auto]` nor `[manual: <reason>]`; a test task above the lowest test level with no reason |
 | Assumptions | tasks marked `(needs A-NN)` |
 | Rules | a requirement, plan item, or task that conflicts with `rules.md` or an ADR |
 | Ambiguity | vague adjectives without a measure; leftover placeholders (TODO, ???, `<...>`) |
@@ -57,7 +67,7 @@ Severity:
 - **CRITICAL**: a rules or ADR conflict, an uncovered requirement that blocks a story, a missing core artifact.
 - **HIGH**: a conflicting or duplicate requirement, an untestable scenario, a task depending on an assumption.
 - **MEDIUM**: terminology drift, an under-specified edge case.
-- **LOW**: wording.
+- **LOW**: wording; a scenario with neither tag, which is treated as `[manual]` and never blocks `implement`.
 
 Append the result to `tasks.md` as the consistency section of `formats/tasks.md`, listing every CRITICAL and HIGH finding as open.
 
@@ -69,8 +79,8 @@ Mark each fixed finding resolved in the consistency section.
 
 ## 5. Close
 
-The phase is done when every story has its test, implementation, and verification tasks, and the consistency section is written.
+The phase is done when every story has its test, implementation, and verification tasks, every scenario is covered by one of them, and the consistency section is written.
 
 1. Set the ledger status to `tasked`.
 2. Verify on disk: `tasks.md`.
-3. Report, in the conversation language, the task count per story, the parallel opportunities, and the open findings by severity, and suggest `/specsmith implement`. Open CRITICAL findings block `implement` until resolved or waived by the user.
+3. Report, in the conversation language, the task count per story, the `[user]` tasks, the parallel opportunities, and the open findings by severity, and suggest `/specsmith implement`. Open CRITICAL findings block `implement` until resolved or waived by the user.

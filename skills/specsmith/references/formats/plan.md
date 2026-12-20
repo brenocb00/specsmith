@@ -25,6 +25,16 @@ change: root | evolutions/NNN-<slug>
 |------|--------|---------|--------|
 | <path> | create / modify | <analogue path> | FR-001, FR-002 |
 
+## Regression scope (optional: only when the change modifies existing files)
+| Modified file | Slow tests that exercise it |
+|---------------|-----------------------------|
+| <path> | <test files or test names, or "none found"> |
+
+## Tests the change invalidates (optional)
+| Test | Expects today | Invalidated by | New expectation |
+|------|---------------|----------------|-----------------|
+| <test file> › <test name> | <old behaviour> | FR-003 | <new behaviour> |
+
 ## Data model (optional)
 <Short summary, or "see data-model.md". Migrations listed here.>
 

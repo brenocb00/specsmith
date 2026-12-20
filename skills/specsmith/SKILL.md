@@ -66,7 +66,7 @@ Hold no global "current feature" state: several sessions may work on different f
 
 These tokens stay identical in every artifact language, so every phase can find them:
 
-`D-NN` decision, `A-NN` assumption, `US-N` user story, `FR-NNN` functional requirement, `SC-NNN` success criterion, `TNNN` task, `[P]` parallelizable task, `[auto]` scenario that becomes an automated test.
+`D-NN` decision, `A-NN` assumption, `US-N` user story, `FR-NNN` functional requirement, `SC-NNN` success criterion, `TNNN` task, `[P]` parallelizable task, `[user]` task that waits for the user, `[auto]` scenario that becomes an automated test, `[manual: <reason>]` scenario that does not (the reason is written in the artifact language).
 
 IDs are unique within a feature, never reused, never renumbered.
 An evolution continues the feature's numbering.

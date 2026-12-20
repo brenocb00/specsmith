@@ -61,7 +61,7 @@ Build one generic, reusable skill that runs a spec-driven workflow on top of Mat
 ## D-11 - What setup records
 **Decision:** Artifact language, spec path pattern, canonical commands, architecture and conventions with reasons, workflow constraints, documentation targets, and an optional suggestion hook in `AGENTS.md` or `CLAUDE.md`.
 **Why:** These are what an agent cannot find by looking; one-lookup facts stay in the environment.
-**Status:** decided (extended by D-28 and D-29)
+**Status:** decided (extended by D-28, D-29, and D-51)
 
 ## D-12 - Invocation and gates
 **Decision:** The skill fires only when the user types it, and every phase stops at its end and names the next command. Interception of natural-language feature requests becomes an optional one-line suggestion hook.
@@ -71,12 +71,12 @@ Build one generic, reusable skill that runs a spec-driven workflow on top of Mat
 ## D-13 - Spec content
 **Decision:** Keep user stories with Given/When/Then scenarios, two-way links between scenarios and requirements, the `[auto]` tag, success criteria, edge cases, out of scope, and evolution history. Validate inside the phase instead of a separate checklist file. The flow diagram is optional.
 **Why:** Traceability was the fork's strongest asset; the checklist file and the mandatory tab-based diagram were overhead or product-specific.
-**Status:** decided (gap handling superseded by D-22)
+**Status:** decided (gap handling superseded by D-22; tags and examples extended by D-37 and D-40)
 
 ## D-14 - Test order
 **Decision:** Test-first per user story for `[auto]` scenarios (red, then green); scenarios without `[auto]` are verified end to end or by hand and recorded.
 **Why:** The fork contradicted itself (tests last in tasks, TDD in implement); the scenarios already exist, so test-first is nearly free.
-**Status:** decided
+**Status:** decided (refined by D-33 to D-52)
 
 ## D-15 - Task format
 **Decision:** Keep the strict checklist line (`- [ ] T001 [P] [US1] description in path`) and one task per layer per story, adding the requirements each task serves.
@@ -136,7 +136,7 @@ Build one generic, reusable skill that runs a spec-driven workflow on top of Mat
 ## D-26 - Implement stops, resumes, and measures against a baseline
 **Decision:** `implement` never writes `A-NN`: a behaviour question ends the turn with the question, and the next turn resumes from the first unchecked task, with or without the command. A technical choice nobody can observe from outside the code is recorded with `Kind: technical`. Before changing code, `implement` records a baseline of existing test, lint, and typecheck failures in `tasks.md`; "green" means nothing fails outside it, and a new failure counts as flaky only with rerun evidence. `tasks` marks required separate commits with `Commit:` checkpoint lines, and `implement` stops at each one for the user to commit. Every turn of `implement` ends by closing the phase when all tasks are done. The gate ends the turn and waits for an explicit answer. Tests never print credentials.
 **Why:** Across four features of a production project, implement adopted three UI assumptions instead of asking, compared its E2E failures to nothing while the suite already had ten, merged refactors that the project required in their own commits, and left the status unset after a resumed run; `doc` then ran past the gate, and a test printed the test database password.
-**Status:** decided
+**Status:** decided (baseline extended by D-41, test changes by D-35, run cadence by D-34)
 
 ## D-27 - Conversation language at the top and in every report
 **Decision:** The conversation-language rule opens `SKILL.md`, states that it also holds when a session is resumed, and every phase's report step says to report in the conversation language.
@@ -166,4 +166,119 @@ Build one generic, reusable skill that runs a spec-driven workflow on top of Mat
 ## D-32 - The round is the visible end of the turn
 **Decision:** `rounds.md` requires every round to be the last text of the turn, each question in full in the template, written after any end-of-turn call the environment requires. The agent never summarizes a round, calls it sent, or lets a question in a host widget replace it, and checks before ending the turn that every ID it asks appears with its question and recommendation.
 **Why:** In real use in the Claude desktop app, two rounds (a final grill round and a plan question) never reached the user: the agent narrated them ("the final round has three questions, the one that matters is D-55"), said the round was sent, and put a generic "How do you answer the final round?" in the app's next-step box, which holds one short question and cannot carry a round. The transcript showed the template was never written, so the text was not hidden by the app; the rule gives the agent something explicit to weigh against the host's push toward a short recap and one question.
+**Status:** decided
+
+## D-33 - Scope of the test rules change
+**Decision:** The change closes four gaps in how tests are defined: which concrete cases a scenario's test covers, which level the test runs at (unit, integration, end to end), what a test may assert, and how the `[auto]` tag decides whether a scenario gets a test at all.
+**Why:** Today the skill says one test task per `[auto]` scenario and leaves the rest to the closest analogue. Cases matter most, because reviewable cases are the only defence against a scenario misread the same way in the test and in the code. The tag is in scope because a scenario left untagged escapes every other rule.
+**Status:** decided
+
+## D-34 - When each suite runs
+**Decision:** `implement` runs a fixed floor plus a regression scope named in `plan`. The floor: only the story's own tests during red and green; the fast checks (fast test suites, lint, typecheck) at the end of each story; every suite, slow ones included, at baseline and before close. On top, `plan` lists for each file the change modifies the existing slow tests that exercise it, found by searching the tests, and `implement` runs that scope at the end of the story that touches the file. `setup` records which commands are fast and which are slow.
+**Why:** The user proposed deciding the cadence before `implement`, from what the change touches. In one production project the fast suite takes 67 s for 3249 tests while the end-to-end suite takes an estimated 13 to 40 minutes, and most stories modify existing files, so a full run after every story is not workable. A scope that is a list of test files in the plan is reviewable and checkable; the full run before close still catches a regression outside it, later and harder to attribute.
+**Rejected:** A full run after every story (today's rule); the same fixed tiers for every change; asking the cadence in a `plan` round for every change.
+**Status:** decided
+
+## D-35 - Tests are frozen once they fail for the right reason
+**Decision:** Once a test has failed for the reason its scenario describes, it is frozen. Changing an expected value, removing a case, skipping the test, or loosening an assertion ends the turn with the spec line quoted, and the user decides. Mechanical fixes stay allowed and are logged. No separate test author, not even as an optional path.
+**Why:** Today `implement` may change a test "when the spec shows the test expects the wrong behaviour" and judges that alone. Test-first already keeps the author from fitting tests to code; the damage happens in the green step, when someone must say whether the test or the code is wrong, and only moving that judgment to the user closes it. An optional separate author would behave differently per agent for a small gain.
+**Rejected:** A different session or subagent writing the tests: it does not stop anyone editing a file, and it writes against interfaces that do not exist yet.
+**Status:** decided
+
+## D-36 - A test that passes before the implementation exists
+**Decision:** When a test passes before its implementation exists, `implement` first checks whether the behaviour already exists in the code. When it does, the test stays as regression coverage, its task is marked already satisfied, and the report lists it; `implement` also proves the test can fail (break the behaviour locally or invert the expectation once, then restore). When the behaviour does not exist, the test is vacuous: fix it until it fails for the reason the scenario describes.
+**Why:** The current rule ("it tests nothing: fix the test") is wrong in an evolution, where the behaviour often exists already, and it pushes the agent to distort a valid test. Whether the behaviour exists is a fact the agent can verify, so a report is enough; the proof of failure keeps "already satisfied" from hiding a vacuous test.
+**Rejected:** Ending the turn for the user to confirm every already-satisfied test: it is a fact, not a decision.
+**Status:** decided
+
+## D-37 - Concrete cases live in the spec
+**Decision:** An `[auto]` scenario may carry examples in the spec: inputs and expected result, boundaries included. The test task cites them, and the consistency pass flags an example with no test. A boundary the ledger does not settle is a spec gap, asked as a question. Examples stay optional for a scenario with a single obvious case.
+**Why:** Whether a rule applies at exactly the boundary value is a product decision, so it belongs where the user decides. It also gives each test an expected value that comes from the spec, not from the code, and reviewable cases are the only defence against a scenario misread the same way in the test and in the code.
+**Rejected:** Cases derived by the agent in `tasks.md`, or chosen in `implement` and listed afterwards.
+**Status:** decided
+
+## D-38 - Test level
+**Decision:** `tasks` picks the lowest level that can observe the scenario's "then" and writes it on the test task. The levels and their order are the project's own, recorded by `setup` in `rules.md`. A test placed above the lowest level states why, in the task line.
+**Why:** Today the level is inferred from the closest analogue. The level decides both what a test proves and what it costs per run (about 11 s per end-to-end test in one project), so it must be visible before code exists. Levels differ by project: a Unity project has Core, Editor and Play, not unit, integration and end-to-end, and there a slow test is sometimes the only honest one ("only the real blade shows a miss").
+**Rejected:** Deciding the level per scenario in `plan`; a cap on slow tests per story.
+**Status:** decided
+
+## D-39 - What a test may assert
+**Decision:** Five rules for every test `implement` writes. It asserts the observable result of the scenario's "then", not internal calls. Its expected values come from the spec or its examples, never from running the code and copying the output. It never mocks the behaviour under test; it mocks only the external boundaries `rules.md` lists. A snapshot is never the only assertion of an `[auto]` scenario. It is deterministic: it waits for a condition, never for a fixed time, and time and randomness are injected or seeded.
+**Why:** Each rule blocks a known way to write a test that passes while proving nothing. The fifth comes from real use: a play-mode test that waited a fixed 0.6 s missed a short state on a slow frame and had to be rewritten.
+**Status:** decided
+
+## D-40 - Every scenario is `[auto]` or `[manual: <reason>]`
+**Decision:** `[auto]` stays, and every other scenario carries `[manual: <reason>]`. The consistency pass flags a scenario with neither. The reason is free text, and "a person must judge it" is a valid one. The level of an automated scenario is decided by D-38, with no special rule for UI flows.
+**Why:** Whether a scenario gets a test at all was one unexplained judgment call in `spec`, and an untagged scenario escapes every other test rule. A stated reason makes the call reviewable without breaking the fixed token (A-21) or reinterpreting existing specs. A closed list of reasons was dropped because judgment scenarios are common in a game project (12 of 63 in one feature).
+**Rejected:** Flipping the default and dropping `[auto]`: it would silently reinterpret every existing spec.
+**Status:** decided
+
+## D-41 - Skipped tests
+**Decision:** The baseline records skipped tests with their reason, next to passed and failed, and a rise in skipped tests after the change counts as a failure outside the baseline. A test written for the change must actually execute: skipped is never green; when it needs a flag, a user, or data to run, `implement` sets that up or ends the turn with what is missing. A new test creates the data it needs and never skips itself because data is absent. `setup` records, for each test command, what it needs to run everything (flags, users, environment) and reports tests that can never run on this machine.
+**Why:** In one production project 523 of 3249 tests (16%) were skipped behind 11 environment flags while the run reported OK, and some end-to-end tests skipped themselves when the test database lacked their data. The skill counted only passed and failed, so a new test that never ran could satisfy both the red and the green step.
+**Status:** decided
+
+## D-42 - Who verifies a manual scenario
+**Decision:** Manual scenarios are of two kinds. A scenario with a result the agent can check itself is verified by the agent. A scenario that asks for a judgment or a perception becomes a task marked for the user: the agent first drives the feature as far as it can, then ends the turn with what it observed, labelled as its own view, any fact that affects the judgment (numbers, a contradiction with the spec), and what to try. The recorded outcome is the user's answer, never the agent's.
+**Why:** Today the agent verifies every scenario without `[auto]` "as an end user would", so it would have to invent judgments such as "the warning can be seen". In real use on a game project the agent's own observation and a computed fact (a third heavy hit kills, so the stance break gets no window) made the user's judgment better, so a bare handoff would lose value; the verdict still belongs to the user.
+**Rejected:** The agent verifying everything; sending every manual scenario to the user.
+**Status:** decided
+
+## D-43 - The freeze is checked through the git index
+**Decision:** When a test is confirmed red, `implement` stages its file (`git add`, never a commit). From then on `git diff` on test files shows exactly the edits made after the freeze; a new test is staged when it goes red. Before a story closes, every such edit is either logged as mechanical or has already ended the turn.
+**Why:** Test files grow across stories (in one project a single file gained tests in four tasks), so a hash per file would trip on every legitimate addition. The index is exact per line, survives a resumed session, and works in any language. The cost is that `implement` touches the user's index; the staged tests go into the commit the user makes at the next checkpoint anyway.
+**Rejected:** A hash per file re-recorded after each story; the rule alone with no check.
+**Status:** decided
+
+## D-44 - Changing how an expectation is observed ends the turn
+**Decision:** An edit to a frozen test that keeps the expectation but changes how it is observed (for example a fixed wait plus an assertion replaced by a check on every frame) ends the turn like a behaviour change: the agent shows before and after, says why the expectation is the same, and the user decides.
+**Why:** "Same expectation, observed differently" and "loosened until it passes" look identical from the inside, and telling them apart is the judgment D-35 took from the agent. Such edits should be rare once tests are deterministic (D-39).
+**Rejected:** Allowing it with a log entry in the final report.
+**Status:** decided
+
+## D-45 - Existing tests the change makes wrong
+**Decision:** `plan` lists the existing tests whose expectations the change invalidates, each with the requirement that invalidates it, and `tasks` turns them into tasks. The user approves them by reviewing the plan, and `implement` may change exactly those. Any other existing test that fails ends the turn.
+**Why:** A spec that changes behaviour on purpose must change old tests, and under D-35 each would stop `implement`. Approving the expected changes once, before code, keeps an unexpected failing test what it is: a possible regression.
+**Rejected:** Ending the turn in `implement` for every one.
+**Status:** decided
+
+## D-46 - One test task per story and test file
+**Decision:** A test task covers every `[auto]` scenario of one story that lands in one test file, and lists each scenario it covers. Coverage is counted in scenarios, not tasks.
+**Why:** The rule of one test task per scenario produced near-identical lines; in real use one task covered up to eight scenarios of a story in one file and worked. Supersedes the "one test task per `[auto]` scenario" wording that followed from D-14, not its test-first order.
+**Status:** decided
+
+## D-47 - Examples are lettered lines under the scenario
+**Decision:** An example is written as a lettered line under its scenario, `a. <inputs> → <expected result>`, and cited as `US-1/2a`.
+**Why:** Each example gets an ID the test task and the coverage matrix can cite, and the form stays readable for a scenario with one or two examples.
+**Rejected:** A table per scenario (heavier to write, no natural ID per row); free form.
+**Status:** decided
+
+## D-48 - `implement` needs recorded commands
+**Decision:** `implement` stops when `rules.md` has no Commands section and asks for `/specsmith setup` first.
+**Why:** D-34, D-38 and D-41 depend on `rules.md` naming the commands, their speed, the levels, and what they need to run, and the data guards of D-30 live there too. One real project ran `implement` with no `rules.md` at all, and the skill only suggested `setup`.
+**Rejected:** `implement` finding and recording the commands itself; keeping the suggestion only.
+**Status:** decided
+
+## D-49 - `[user]` and `[manual: <reason>]` are fixed tokens
+**Decision:** A task that waits for the user carries the fixed token `[user]` on its task line. `[user]` and `[manual: <reason>]` join the fixed tokens and stay in English in every artifact language; the reason text itself is in the artifact language.
+**Why:** `implement` must find these tasks reliably to end the turn at them, the same reason A-21 gave for the other tokens. One project had invented its own bold word for it.
+**Rejected:** A translated word chosen per project.
+**Status:** decided
+
+## D-50 - How the test rules meet existing work
+**Decision:** The rules apply to whatever phase runs next, with two limits. A scenario in an existing spec with neither `[auto]` nor `[manual: <reason>]` is flagged by the consistency pass at LOW severity, never blocks `implement`, and is treated as manual. Existing tests are not rewritten to meet D-39; the assertion rules bind only tests the change writes or edits.
+**Why:** The installed skill is replaced as a whole, so limiting the rules to new features cannot be honoured. Making untagged scenarios CRITICAL would block features already in progress on paperwork.
+**Rejected:** Untagged scenarios as CRITICAL; applying the rules only to features started after the change.
+**Status:** decided
+
+## D-51 - A `rules.md` that lacks the new test facts
+**Decision:** When `rules.md` has commands but lacks their speed (fast or slow), the test levels and their order, or what each command needs to run everything, `implement` stops and asks for `/specsmith setup`. `setup`, run on an existing `rules.md`, asks only for what is missing and keeps the rest.
+**Why:** Same reason as D-48, at the cost of one short `setup` run per project. Continuing with defaults would quietly bring back the full run after every story.
+**Rejected:** Defaults (every command slow, level from the analogue); `implement` asking for the facts and writing them itself.
+**Status:** decided
+
+## D-52 - Names of the test concepts
+**Decision:** The references use these terms, each defined in the reference file that introduces it: **test level** (where a test runs, in the project's own order), **fast checks** and **slow suites** (the two speed tiers `setup` records), **regression scope** (the existing slow tests a plan names for a modified file), **frozen test** (a test that has failed for the right reason), **example** (a lettered concrete case under a scenario). This repository gets no `GLOSSARY.md`.
+**Why:** The references are this repository's vocabulary; a glossary file would be a second place to keep in sync.
 **Status:** decided

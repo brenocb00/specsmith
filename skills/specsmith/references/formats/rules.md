@@ -32,12 +32,14 @@ Pattern: <specs/<feature>/ or a hierarchy such as specs/<system>/<module>/<scope
 
 ## Commands
 <Every command here only checks: it never writes source files, schema, or data beyond what the test itself creates and removes. Record the checking variant, for example `prettier --check`, not `prettier --write`.>
-- Unit tests: <command>
-- Integration tests: <command or none>
-- End-to-end: <command or none>
-- Lint: <command>
-- Typecheck: <command or none>
-- Build: <command or none>
+- Test levels, lowest first: <the project's own names, for example "unit → integration → end-to-end" or "Core → Editor → Play">
+- <Level> tests: `<command>`. Speed: <fast or slow>. One test: `<command that runs a single file or test>`. Needs: <what must be set for every test to run, for example "`RUN_DB_TESTS=1` and the test database", or "nothing">.
+- <Level> tests: ...
+- Lint: `<command>`
+- Typecheck: `<command or none>`
+- Build: `<command or none>`
+- Tests that cannot run on this machine: <which tests and why, or "none">
+- Boundaries a test may mock: <external systems, for example "the bank API and the mail server", or "none">
 
 ## Architecture and conventions
 - <Rule, stated as a checkable fact.> Reason: <why>.
@@ -51,3 +53,9 @@ Pattern: <specs/<feature>/ or a hierarchy such as specs/<system>/<module>/<scope
 ## Documentation targets
 - `<path>`: <what it documents and for whom>
 ```
+
+## Test terms
+
+- A **test level** is where a test runs, in the project's own order from lowest to highest. A lower level is cheaper and observes less.
+- **Fast checks** are the test commands marked fast, plus lint and typecheck: cheap enough to run after every story.
+- **Slow suites** are the test commands marked slow: `implement` runs them whole only at the baseline and before closing.
