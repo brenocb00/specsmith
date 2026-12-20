@@ -136,7 +136,7 @@ Build one generic, reusable skill that runs a spec-driven workflow on top of Mat
 ## D-26 - Implement stops, resumes, and measures against a baseline
 **Decision:** `implement` never writes `A-NN`: a behaviour question ends the turn with the question, and the next turn resumes from the first unchecked task, with or without the command. A technical choice nobody can observe from outside the code is recorded with `Kind: technical`. Before changing code, `implement` records a baseline of existing test, lint, and typecheck failures in `tasks.md`; "green" means nothing fails outside it, and a new failure counts as flaky only with rerun evidence. `tasks` marks required separate commits with `Commit:` checkpoint lines, and `implement` stops at each one for the user to commit. Every turn of `implement` ends by closing the phase when all tasks are done. The gate ends the turn and waits for an explicit answer. Tests never print credentials.
 **Why:** Across four features of a production project, implement adopted three UI assumptions instead of asking, compared its E2E failures to nothing while the suite already had ten, merged refactors that the project required in their own commits, and left the status unset after a resumed run; `doc` then ran past the gate, and a test printed the test database password.
-**Status:** decided (baseline extended by D-41, test changes by D-35, run cadence by D-34)
+**Status:** decided (baseline extended by D-41 and D-53 to D-59, test changes by D-35, run cadence by D-34)
 
 ## D-27 - Conversation language at the top and in every report
 **Decision:** The conversation-language rule opens `SKILL.md`, states that it also holds when a session is resumed, and every phase's report step says to report in the conversation language.
@@ -281,4 +281,45 @@ Build one generic, reusable skill that runs a spec-driven workflow on top of Mat
 ## D-52 - Names of the test concepts
 **Decision:** The references use these terms, each defined in the reference file that introduces it: **test level** (where a test runs, in the project's own order), **fast checks** and **slow suites** (the two speed tiers `setup` records), **regression scope** (the existing slow tests a plan names for a modified file), **frozen test** (a test that has failed for the right reason), **example** (a lettered concrete case under a scenario). This repository gets no `GLOSSARY.md`.
 **Why:** The references are this repository's vocabulary; a glossary file would be a second place to keep in sync.
+**Status:** decided
+
+## D-53 - When a recorded run may be reused
+**Decision:** A recorded run of a command stands in for running it again in two cases: the files are exactly as they were when it ran, or every file changed since is one specsmith itself writes as documentation (the spec root, `rules.md`, the glossary, the ADR folder, and the doc targets named in `rules.md`). Any other changed file means the command runs again, a whitespace change in a test file included.
+**Why:** A baseline is a fact about a state of the code, not about a feature. Between two features the usual path (`doc`, then `grill` to `tasks`) writes only those documentation files, so the rule removes the baseline run of nearly every feature after the first without any judgment. One real project ran all 354 tests in `setup` and again, about 12 minutes, in the baseline that followed.
+**Rejected:** Reuse only on the exact same files (loses the usual path); the agent judging that a change is too small to matter (an agent that wants to start tends to find it small).
+**Status:** decided
+
+## D-54 - What identifies the state that was tested
+**Decision:** The state is a hash of the files as they are on disk, committed or not, covering everything git does not ignore. It is computed with a temporary copy of the git index (`git add -A`, then `git write-tree`), which leaves the real index and the frozen tests untouched, and two states are compared with `git diff --name-only`. Known limit: files git ignores, such as `.env`, are not in the hash.
+**Why:** The close runs before the last commit, so a commit hash could never identify what it tested, and that is the run the next feature most wants. Checked in this repository: the hash changes with a new untracked file and with an edit, and returns to the same value when both are undone.
+**Rejected:** The commit hash with a clean working tree.
+**Status:** decided
+
+## D-55 - Where the record lives
+**Decision:** In a file inside the repository's shared `.git` folder (`git rev-parse --git-common-dir`), never committed and shared by all worktrees of the clone. The baseline section of `tasks.md` still gets the totals, with a line saying which were reused, from which run and when.
+**Why:** Results depend on the machine: one real project skips 523 tests behind environment flags, so a record from one machine must not reach another. Inside `.git` it needs no `.gitignore` entry and cannot be committed by mistake.
+**Rejected:** A committed file under `docs/specsmith/`; an ignored file in the working tree.
+**Status:** decided
+
+## D-56 - What gets recorded, and by whom
+**Decision:** One entry per command, the latest only, written whenever any phase runs a whole command of `rules.md` through the guards: the baseline, the close, a whole suite run during a story, and `setup` when it runs commands. A filtered run (one test, one file) writes nothing. An entry holds the command text, the state hash, the date, the totals of passed, failed and skipped, each failure, and each group of skips with its reason. The baseline runs only the commands with no valid entry. An entry is dropped when the command's text in `rules.md` changes.
+**Why:** Runs come in pieces: in the project observed, `setup` ran four commands separately with a fix in between, and per-command entries keep the pieces that are still valid.
+**Rejected:** One record for a full run of everything, written only by the baseline and the close.
+**Status:** decided
+
+## D-57 - The close reuses too
+**Decision:** The close uses an entry under the same rule as D-53, and its report says which totals were reused.
+**Why:** The same state gives the same result; a second run only informs about flakiness, which already has its own rule.
+**Rejected:** The close always running everything.
+**Status:** decided
+
+## D-58 - Edges of the test record
+**Decision:** (1) With no git repository, no entry, an unreadable entry, or a state git can no longer compare, the command runs; reuse never guesses. (2) "Fresh baseline" in the command's notes makes every command run. (3) The backup of irreplaceable data runs before the first command `implement` runs, whether or not the baseline ran anything. (4) Failures in a reused entry enter the baseline as failures the change did not cause, as a fresh run would record them. (5) The concept is named **test record** and defined in `implement.md`.
+**Why:** A wrong reuse costs time blaming the change for an old failure, so every unclear case falls back to running. The backup protects the store from the story runs too, not only from the baseline.
+**Status:** decided
+
+## D-59 - How the test record meets existing work
+**Decision:** The test record needs no new fact in `rules.md`, so no project runs `setup` again; the first `implement` after the update finds no entry and runs everything. `setup` stays free to run the commands or only ask about them. Runs inside a story (the fast checks and the `Regression:` line) never take results from the record.
+**Why:** A run inside a story follows a code change by definition. Forcing `setup` to run every command would make it slow on projects where the user already knows the timings.
+**Rejected:** `setup` always running every command to seed the record.
 **Status:** decided

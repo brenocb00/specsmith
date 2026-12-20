@@ -38,7 +38,7 @@ Cover every section of `formats/rules.md`:
 - **Commands**: present the commands you found and ask which are canonical. Every recorded command only checks: for one that writes, propose its checking variant and ask; when none exists, ask how to check instead.
   For the tests, record what `formats/rules.md` asks of each command:
   - the **test levels** the project has, in its own names, ordered from lowest to highest;
-  - the speed of each test command, fast or slow. Ask how long each takes, or measure it when the Environments section lets you run it. A command is fast when the user accepts running it after every story;
+  - the speed of each test command, fast or slow. Ask how long each takes, or measure it when the Environments section lets you run it. A command is fast when the user accepts running it after every story. When you run a whole command and the working tree is the same before and after, write its entry in the test record (`implement.md`, section 3), so the first baseline does not run it again;
   - how to run a single file or test with it;
   - what it needs for every test to run. Present each skip condition you found and ask how to satisfy it. Report the tests that can never run on this machine;
   - the external boundaries a test may mock.

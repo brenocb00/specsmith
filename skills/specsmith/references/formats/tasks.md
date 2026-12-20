@@ -38,7 +38,8 @@ Goal: <what works when this phase is done>
 Coverage: <requirements with at least one task> / <total requirements>; `[auto]` scenarios with a test task: <n> / <total>; `[manual]` scenarios with a verification or `[user]` task: <n> / <total>.
 
 ## Baseline (written by implement before any change)
-<date>, <commit>: <every test command, lint, and typecheck> - <n> passed, <n> failed, <n> skipped.
+<date>, <commit>: <n> passed, <n> failed, <n> skipped.
+- <command>: <n> passed, <n> failed, <n> skipped. <"run now", or "reused from the test record, run of <date>">
 - Failed: <test file> › <test name>: <one-line failure reason>
 - Skipped: <n> tests, <reason, for example "`RUN_DB_TESTS` is not set">
 

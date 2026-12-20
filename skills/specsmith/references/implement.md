@@ -20,14 +20,33 @@ This holds whether the turn starts with the command or with a plain request to c
 Every run of a command from `rules.md` (tests, lint, typecheck, build) goes through these guards, in the baseline, in every story, and before closing.
 
 - **Irreplaceable data.** Before the run, check the guard of each store under "Data that cannot be regenerated" in `rules.md`. When a guard fails or cannot be checked, do not run the command: report it and stop.
-- **Backup.** Before the baseline run, run the backup command of each store that has one, and report where the copy went.
+- **Backup.** Before the first command this phase runs, whether or not the baseline runs anything, run the backup command of each store that has one, and report where the copy went.
 - **Working tree.** Snapshot the working tree's content before and after the run: the diff against the last commit (`git diff HEAD --binary`) plus every untracked, non-ignored file with a hash of its content. Comparing content, not the list of changed files, also catches a write to a file that was already modified. When the snapshot changed, stop: a command writes instead of checking. Report the command and the changed files, leave them as they are for the user to inspect, and ask for a checking variant to record in `rules.md`.
 
 ## 3. Baseline
 
-Before changing any code, run every test command of `rules.md`, the slow suites included, plus lint and typecheck, through the guards.
+Before changing any code, the baseline needs a result for every test command of `rules.md`, the slow suites included, plus lint and typecheck.
+Run each command through the guards, except a command whose entry in the test record (below) is valid: take its result from the entry.
 Write the totals of passed, failed, and skipped to the baseline section of `tasks.md` (`formats/tasks.md`), with every failure and every group of skipped tests with its reason: these are the failures and the skips the change did not cause.
+Failures and skips taken from an entry count the same as those of a fresh run.
+Mark each reused result with the date of the run it came from.
 An empty baseline is written too, as "no failures, nothing skipped".
+
+### The test record
+
+The **test record** holds the latest result of each command of `rules.md`, so a command is not run twice on the same code.
+A result is a fact about a state of the files, not about a feature.
+
+- **Where.** The file `specsmith/test-record.md` inside the folder `git rev-parse --git-common-dir` prints. It is never committed, and every worktree of the clone shares it.
+- **State hash.** A hash of every file git does not ignore, committed or not. Compute it on a temporary index, so the real index and the frozen tests stay untouched: copy the index file (`git rev-parse --git-path index`) to a temporary path when it exists, then run `git add -A` and `git write-tree` with `GIT_INDEX_FILE` set to that path. Files git ignores, such as `.env`, are not in the hash.
+- **Entry.** One per command, the latest only: the command text as `rules.md` has it, the state hash, the date, the totals of passed, failed, and skipped, each failure, and each group of skipped tests with its reason.
+- **Writing.** Write the entry every time a whole command runs through the guards: in the baseline, in a story, or before closing. A filtered run (one test, one file) writes nothing.
+- **Valid.** An entry is valid when its command text equals the one in `rules.md` and `git diff --name-only <entry hash> <current hash>` lists nothing, or lists only documentation specsmith itself writes: files under the spec root, `rules.md`, the glossary, the ADR folder, and the doc targets named in `rules.md`. Any other changed file makes it invalid, a whitespace change in a test file included. This is a mechanical check: never judge that a change is too small to matter.
+- **When in doubt, run.** With no git repository, no entry, an unreadable entry, or a hash git can no longer compare, run the command.
+- **Fresh baseline.** When the user's notes ask for a fresh baseline, run every command.
+
+Only the baseline and the close take results from the test record.
+Every run inside a story, and every rerun that investigates a failure, is a real run.
 
 ## 4. Work each story phase
 
@@ -117,10 +136,11 @@ Tell the user explicitly about every manual step the change needs (a migration t
 ## 10. Close
 
 End every turn of this phase with this check: when every task is `[X]` and every story's tests are green, run every test command of `rules.md`, the slow suites included, plus lint and typecheck, through the guards.
+A command whose entry in the test record is valid (section 3) is not run again: its entry is the result.
 When nothing fails outside the baseline and no more tests are skipped than in the baseline, close the phase.
 A turn that stops early (a question, a `[user]` task, a checkpoint, a failure) does not close.
 
 1. Append the coverage matrix to `tasks.md` from `formats/tasks.md`: one row per scenario, with its requirement, its test (file and test name) or verification outcome (who verified it, and the user's answer for a `[user]` task), and its status.
 2. Set the ledger status to `implemented`.
 3. Verify on disk: `tasks.md` and the files the plan named.
-4. Report, in the conversation language, the totals of passed, failed, and skipped against the baseline, every row of the test changes section, the tests marked already satisfied, the coverage matrix gaps, the manual steps pending, and suggest `/specsmith doc`.
+4. Report, in the conversation language, the totals of passed, failed, and skipped against the baseline, which of them were taken from the test record, every row of the test changes section, the tests marked already satisfied, the coverage matrix gaps, the manual steps pending, and suggest `/specsmith doc`.
